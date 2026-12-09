@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { DEFAULT_SETTINGS, useTimer, type AmbientId, type SoundId } from "@/lib/store";
 import { playSound } from "@/lib/audio";
 import { BACKGROUNDS, saveCustomBg } from "@/lib/background";
+import Link from "next/link";
+import { logout } from "@/lib/api";
+import { syncNow, useSync } from "@/lib/sync";
 
 const SOUNDS: { id: SoundId; name: string }[] = [
   { id: "bell", name: "Qo'ng'iroq" },
@@ -75,6 +78,8 @@ export default function SettingsPanel({
         </div>
 
         <div className="flex-1 space-y-8 overflow-y-auto px-6 py-6">
+          <AccountSection />
+
           <Section title="Taymer (daqiqa)">
             <div className="grid grid-cols-3 gap-3">
               <NumberField label="Fokus" value={settings.focus} min={1} max={180} onChange={(v) => update({ focus: v })} />
@@ -212,6 +217,58 @@ export default function SettingsPanel({
         </div>
       </aside>
     </>
+  );
+}
+
+function AccountSection() {
+  const { username, phase, lastSync, pending } = useSync();
+
+  if (!username) {
+    return (
+      <Section title="Hisob">
+        <p className="text-sm text-white/60">Ma&apos;lumotlar faqat shu brauzerda saqlanyapti.</p>
+        <Link href="/login" className="inline-block rounded-full bg-[var(--accent)] px-4 py-1.5 text-sm font-medium text-black">
+          Kirish
+        </Link>
+      </Section>
+    );
+  }
+
+  const time = lastSync ? new Date(lastSync).toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit", hour12: false }) : null;
+  const statusText =
+    phase === "syncing"
+      ? "Sinxronlanmoqda…"
+      : phase === "offline"
+        ? `Server bilan aloqa yo'q${pending ? `, ${pending} ta o'zgarish kutmoqda` : ""}`
+        : phase === "error"
+          ? "Sinxronlashda xato bo'ldi"
+          : time
+            ? `Sinxronlandi ${time}`
+            : "Hali sinxronlanmagan";
+
+  return (
+    <Section title="Hisob">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm">
+            <b>{username}</b>
+          </p>
+          <p className={`text-xs ${phase === "offline" || phase === "error" ? "text-amber-300" : "text-white/50"}`}>{statusText}</p>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <button
+            onClick={() => void syncNow()}
+            disabled={phase === "syncing"}
+            className="rounded-full bg-white/10 px-3 py-1.5 text-sm hover:bg-white/15 disabled:opacity-50"
+          >
+            Sinxronlash
+          </button>
+          <button onClick={logout} className="rounded-full bg-white/10 px-3 py-1.5 text-sm hover:bg-white/15">
+            Chiqish
+          </button>
+        </div>
+      </div>
+    </Section>
   );
 }
 

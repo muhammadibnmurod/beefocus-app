@@ -66,7 +66,8 @@ class SessionSerializer(serializers.ModelSerializer):
     duration = serializers.IntegerField(source="duration_sec", min_value=1)
     # a session may point at a task that was deleted or never synced; keep the id only if it exists
     taskId = serializers.CharField(source="task_id", required=False, allow_null=True, allow_blank=True)
+    syncedAt = MsTimestampField(source="synced_at", read_only=True)
 
     class Meta:
         model = Session
-        fields = ["id", "mode", "startedAt", "duration", "taskId"]
+        fields = ["id", "mode", "startedAt", "duration", "taskId", "syncedAt"]

@@ -64,6 +64,8 @@ class Session(models.Model):
     mode = models.CharField(max_length=8, choices=MODES, default="focus")
     started_at = models.DateTimeField()
     duration_sec = models.PositiveIntegerField()
+    # when the server received it; other devices pull new sessions by this cursor
+    synced_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
         ordering = ["started_at"]

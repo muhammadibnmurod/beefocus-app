@@ -90,15 +90,21 @@ def reorder_tasks(request):
     return Response(TaskSerializer(Task.objects.filter(user=request.user), many=True).data)
 
 
+def _ms(value, name):
+    try:
+        return datetime.fromtimestamp(float(value) / 1000, tz=timezone.utc)
+    except (ValueError, OverflowError, OSError):
+        raise ValidationError({name: "Millisekundli timestamp kutilgan."})
+
+
 class SessionListView(APIView):
     def get(self, request):
+        """?since=<ms> filters by start time, ?syncedAfter=<ms> by when the server received them."""
         qs = Session.objects.filter(user=request.user)
-        since = request.query_params.get("since")
-        if since:
-            try:
-                qs = qs.filter(started_at__gte=datetime.fromtimestamp(float(since) / 1000, tz=timezone.utc))
-            except (ValueError, OverflowError, OSError):
-                raise ValidationError({"since": "Millisekundli timestamp kutilgan."})
+        if since := request.query_params.get("since"):
+            qs = qs.filter(started_at__gte=_ms(since, "since"))
+        if after := request.query_params.get("syncedAfter"):
+            qs = qs.filter(synced_at__gt=_ms(after, "syncedAfter"))
         return Response(SessionSerializer(qs, many=True).data)
 
     def post(self, request):

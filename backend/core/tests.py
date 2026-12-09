@@ -88,6 +88,11 @@ class ApiTests(APITestCase):
         data = self.client.get("/api/sessions/").data
         self.assertEqual([s["taskId"] for s in data], ["t1", None, None])
         self.assertEqual(len(self.client.get(f"/api/sessions/?since={NOW + 1}").data), 2)
+        cursor = max(s["syncedAt"] for s in data)
+        self.client.post("/api/sessions/", {"id": "s4", "mode": "focus", "startedAt": NOW - 99, "duration": 60}, format="json")
+        ids = [s["id"] for s in self.client.get(f"/api/sessions/?syncedAfter={cursor}").data]
+        self.assertIn("s4", ids)
+        self.assertNotIn("s1", ids)
         # deleting the task keeps the session
         self.client.delete("/api/tasks/t1/")
-        self.assertEqual(Session.objects.count(), 3)
+        self.assertEqual(Session.objects.count(), 4)

@@ -82,7 +82,11 @@ function flush(): Promise<void> {
         if (!batch.length) break;
         const first = batch[0];
         // consecutive sessions go in one request
-        const ops = first.k === "session" ? batch.slice(0, 200).filter((o, i, a) => a.slice(0, i + 1).every((x) => x.k === "session")) : [first];
+        let ops: Op[] = [first];
+        if (first.k === "session") {
+          const end = batch.findIndex((o) => o.k !== "session");
+          ops = batch.slice(0, Math.min(end < 0 ? batch.length : end, 200));
+        }
         ops.forEach((o) => inflight.add(o));
         try {
           await send(ops);

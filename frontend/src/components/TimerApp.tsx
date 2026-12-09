@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { durationOf, isToday, secondsLeft, useTimer, type Mode } from "@/lib/store";
 import { playSound, setAmbient } from "@/lib/audio";
 import { BACKGROUNDS, loadCustomBg } from "@/lib/background";
+import { startSync } from "@/lib/sync";
 import SettingsPanel from "./SettingsPanel";
 import TasksPanel from "./TasksPanel";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -46,6 +47,9 @@ export default function TimerApp() {
   const left = secondsLeft(t);
   const total = durationOf(settings, mode);
   const progress = total > 0 ? 1 - left / total : 0;
+
+  // background sync with the server (does nothing until logged in)
+  useEffect(() => startSync(), []);
 
   // re-render a few times a second while running
   useEffect(() => {

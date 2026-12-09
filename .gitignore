@@ -3,9 +3,11 @@ node_modules/
 out/
 build/
 .env*
+!.env.example
 *.tsbuildinfo
 .DS_Store
 __pycache__/
 *.pyc
 .venv/
 .playwright-mcp/
+db.sqlite3
