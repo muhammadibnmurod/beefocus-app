@@ -11,3 +11,4 @@ __pycache__/
 .venv/
 .playwright-mcp/
 db.sqlite3
+*.swp
