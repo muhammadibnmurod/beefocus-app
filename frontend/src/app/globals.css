@@ -1,18 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --accent: #5eead4;
-  --panel: #12151d;
+  --accent: #f4b36a;
+  --canvas: #17100e;
+  --ink: #fff4e8;
+  --night-background: radial-gradient(ellipse at 50% 70%, #583323 0%, transparent 58%), radial-gradient(ellipse at 12% 10%, #30211b 0%, transparent 50%), var(--canvas);
+  --panel: #211713;
 }
 
 @theme inline {
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Avenir Next", system-ui, sans-serif;
 }
 
 html,
 body {
-  background: #0b0f19;
-  color: #fff;
+  background: var(--canvas);
+  color: var(--ink);
   font-family: var(--font-sans);
 }
 

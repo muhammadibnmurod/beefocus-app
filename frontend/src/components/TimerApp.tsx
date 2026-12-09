@@ -134,7 +134,7 @@ export default function TimerApp() {
       const el = e.target as HTMLElement;
       if (el.closest("input, textarea, select, [contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (settingsOpen || confirmReset || pendingMode || tasksOpen) return;
-      if (e.code === "Space") {
+      if (e.code === "Space" && !el.closest("button, a")) {
         e.preventDefault();
         toggle();
       } else if (e.key === "r" || e.key === "R") askReset();
@@ -158,7 +158,7 @@ export default function TimerApp() {
       : { background: preset.css };
 
   return (
-    <div className="relative isolate flex h-dvh flex-col overflow-hidden text-white">
+    <div className="relative isolate flex h-dvh flex-col overflow-y-auto text-[var(--ink)]">
       <div className="absolute inset-0 -z-20" style={bgStyle} />
       <div className="absolute inset-0 -z-10 bg-black transition-opacity" style={{ opacity: settings.dim }} />
 
@@ -178,11 +178,11 @@ export default function TimerApp() {
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col items-center justify-center px-4 pb-20">
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-8">
         <button
           onClick={() => setTasksOpen(true)}
           title="Tasklar (T)"
-          className="group mb-8 flex max-w-[90vw] items-center gap-2 rounded-full px-4 py-2 text-center transition hover:bg-white/10"
+          className="group mb-8 flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-center transition hover:bg-white/10"
         >
           {currentTask ? (
             <>
@@ -199,7 +199,7 @@ export default function TimerApp() {
           </svg>
         </button>
 
-        <div role="tablist" className="flex gap-1 rounded-full bg-white/10 p-1 backdrop-blur">
+        <div role="tablist" className="flex max-w-full gap-1 rounded-2xl border border-white/15 bg-black/35 p-1">
           {MODE_ORDER.map((m) => (
             <button
               key={m}
@@ -210,7 +210,7 @@ export default function TimerApp() {
                 if (status === "idle") t.setMode(m);
                 else setPendingMode(m);
               }}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition sm:px-5 ${
+              className={`min-h-11 cursor-pointer rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors sm:px-5 sm:text-sm ${
                 mode === m ? "bg-[var(--accent)] text-black" : "text-white/75 hover:text-white"
               }`}
             >
@@ -229,14 +229,14 @@ export default function TimerApp() {
         </div>
 
         <div
-          className="mt-4 select-none text-[24vw] leading-none font-bold tabular-nums tracking-tight sm:text-[11rem]"
+          className="mt-4 select-none whitespace-nowrap font-display text-[clamp(2.75rem,17vw,12rem)] leading-none font-black tabular-nums tracking-[-0.065em] drop-shadow-[0_4px_24px_rgba(0,0,0,0.35)]"
           aria-live="off"
         >
           {fmt(left)}
         </div>
 
-        <div className="mt-6 h-1 w-64 max-w-[80vw] overflow-hidden rounded-full bg-white/15">
-          <div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300" style={{ width: `${progress * 100}%` }} />
+        <div className="mt-6 h-1 w-72 max-w-[80vw] overflow-hidden rounded-full bg-white/15">
+          <div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
         </div>
 
         <div className="mt-10 flex items-center gap-3">
@@ -246,7 +246,7 @@ export default function TimerApp() {
           </IconButton>
           <button
             onClick={toggle}
-            className="min-w-36 rounded-full bg-[var(--accent)] px-8 py-4 text-lg font-semibold text-black shadow-lg shadow-black/30 transition hover:brightness-110 active:scale-[0.98]"
+            className="min-w-40 cursor-pointer rounded-2xl bg-[var(--accent)] px-8 py-4 text-lg font-semibold text-black shadow-lg shadow-black/30 transition hover:brightness-110 motion-safe:active:scale-[0.98]"
           >
             {status === "running" ? "Pauza" : status === "paused" ? "Davom etish" : "Boshlash"}
           </button>
@@ -256,7 +256,7 @@ export default function TimerApp() {
         </div>
       </main>
 
-      <footer className="absolute inset-x-0 bottom-0 flex justify-center px-4 pb-6 text-sm text-white/70">
+      <footer className="flex shrink-0 justify-center px-4 pb-6 text-sm text-white/70">
         <div className="rounded-full bg-black/30 px-4 py-2 backdrop-blur">
           Bugun: <b className="text-white">{today.length}</b>/{settings.dailyGoal} sessiya · {fmtMinutes(todaySeconds)}
         </div>
@@ -307,7 +307,7 @@ function IconButton({
       title={label}
       onClick={onClick}
       disabled={disabled}
-      className="grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white/85 backdrop-blur transition hover:bg-white/20 hover:text-white disabled:opacity-35 disabled:hover:bg-white/10"
+      className="grid h-12 w-12 cursor-pointer place-items-center rounded-full bg-white/10 text-white/85 backdrop-blur transition hover:bg-white/20 hover:text-white disabled:cursor-default disabled:opacity-35 disabled:hover:bg-white/10"
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         {children}
