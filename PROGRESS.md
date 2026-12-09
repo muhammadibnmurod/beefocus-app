@@ -1,7 +1,7 @@
 # Fokus: holat va davom ettirish uchun qo'llanma
 
 > Bu fayl loyihani istalgan AI yoki dasturchi davom ettira olishi uchun yozilgan.
-> Avval shu faylni, keyin `ANALYSIS.md` ni o'qing. Oxirgi yangilanish: **2026-12-09** (3-bosqich jarayonda).
+> Avval shu faylni, keyin `ANALYSIS.md` ni o'qing. Oxirgi yangilanish: **2026-12-09** (3-bosqich tayyor, keyingisi 4-bosqich).
 
 ---
 
@@ -25,7 +25,7 @@
 |---|---|---|
 | 1 | Taymer (faqat frontend, localStorage) | ✅ Tayyor, GitHub'da |
 | 2 | Tasklar | ✅ Tayyor, sinalgan, GitHub'da |
-| 3 | Django backend + login + serverga saqlash | 🚧 Jarayonda: backend tayyor, frontend sinxronizatsiyasida bitta ochiq xato bor (8-bo'lim) |
+| 3 | Django backend + login + serverga saqlash | ✅ Tayyor va sinalgan (8-bo'lim). Commit qilinmagan bo'lishi mumkin, `git status` ga qarang |
 | 4 | Statistika (bugun, hafta, streak, tarix) | ⏳ Kutilmoqda |
 
 ---
@@ -190,27 +190,28 @@ Avtomatik testlar hali yo'q. Agar qo'shilsa, `lib/store.ts` mantig'i (complete, 
   - `startSync()` TimerApp'da ishga tushadi: yuklanganda, tab ko'rinsa, `online` bo'lganda va har 60 soniyada sinxronlaydi.
 - `/login` sahifasi. Kirgandan keyin `importLocal()` shu brauzerdagi barcha task va sessiyalarni outbox'ga qo'shadi.
 - Sozlamalar panelida "Hisob" bo'limi: kim kirgani, sinxron holati, "Sinxronlash" va "Chiqish" tugmalari. Chiqqanda lokal ma'lumot saqlanib qoladi, faqat tokenlar va outbox tozalanadi.
-- `tsc` va `lint` toza. `npm run build` hali ishga tushirilmagan.
+- `tsc`, `lint` va `npm run build` toza.
 
 ### Chrome'da sinalgan
 - Noto'g'ri parol bo'lsa "Login yoki parol noto'g'ri." chiqadi.
 - To'g'ri login: lokal 2 ta task, 1 ta sessiya va sozlamalar serverga yetib keldi (sozlamalar 404 bo'lgani uchun lokaldan yuborildi), outbox bo'shadi.
 
-### ❗ Ochiq xato (keyingi qadam shundan boshlanadi)
-Login va birinchi sinxrondan keyin UI'da qilingan o'zgarishlar (task qo'shish, bajarildi belgilash, sudrab tartiblash) **outbox'ga tushadi, lekin serverga yuborilmaydi**.
-- localStorage'da `fokus-outbox` = `[task, task, order]` bo'lib qoladi.
-- Django log'ida bu vaqtda faqat har 60 soniyalik `GET` so'rovlari bor, `PUT /tasks/...` yo'q.
-- Sozlamalarda "Sinxronlandi HH:MM" ko'rinadi, ya'ni `flush()` hech narsa yubormay tugayapti. Shu sababli `pull()` ham outbox bo'sh emasligini ko'rib, holatni qo'llamayapti.
-- Taxmin: `flush()` ichida `outbox` ro'yxati bo'sh ko'rinyapti. Ikkita modul nusxasi bo'lishi mumkin (login chunk va TimerApp chunk), yoki dev'dagi StrictMode `startSync`ni ikki marta chaqirishi `loadOutbox` bilan to'qnashayotgan bo'lishi mumkin.
-- Tekshirish usuli: `flush()` boshiga `console.log(outbox.length, localStorage.getItem("fokus-outbox"))` qo'shib ko'ring. Ehtimoliy yechim: modul o'zgaruvchisi o'rniga outbox'ni har safar localStorage'dan o'qish, yoki `startSync`ni bir marta ishga tushadigan qilish.
+### Tuzatilgan xato: login'dan keyin o'zgarishlar yuborilmasdi
+- Sabab: `flush()` da `flushing ??= (async () => { try {...} finally { flushing = null } })()` bor edi. Outbox bo'sh bo'lsa (yoki login qilinmagan bo'lsa) async tana birinchi `await` ga yetmay **sinxron** tugaydi: `finally` `??=` qiymat berishidan oldin ishlaydi va `flushing` ga tugagan promise yozilib qoladi. Shundan keyin har bir `flush()` o'sha promise'ni qaytarib, hech narsa yubormasdi.
+- Yechim: `flushing = (async () => {...})().finally(() => { flushing = null })`. `.finally` doim keyinroq (microtask'da) ishlaydi.
+- Qo'shimcha: `loadOutbox()` sahifa davomida faqat bir marta o'qiydi (StrictMode `startSync`ni ikki marta chaqirganda yuborilayotgan op'lar nusxalanmasin), `enqueue()` esa avval navbatni yuklaydi (`/login` to'g'ridan-to'g'ri ochilganda localStorage'dagi navbat ustidan yozilmasin).
 
-### Qolgan ishlar
-1. Yuqoridagi xatoni tuzatish va qayta sinash: qo'shish, tahrirlash, bajarildi, o'chirish, tartib, sozlama o'zgarishi va fokus tugashi (sessiya + `spent`).
-2. Offline sinovi: backendni to'xtatib o'zgarish qilish, keyin yoqib, navbat yuborilganini tekshirish.
-3. Boshqa qurilma sinovi: API orqali o'zgartirib, `pull` uni olib kelishini tekshirish.
-4. `npm run build` (dev serverni to'xtatib, 3-bo'limdagi ogohlantirishga qarang).
-5. Sinov ma'lumotlarini tozalash: lokal bazada `sinov` foydalanuvchisi va `Sinov task A/B/C` bor. `.venv/bin/python manage.py shell -c "from django.contrib.auth.models import User; User.objects.filter(username='sinov').delete()"`. Brauzer localStorage'ida ham sinov tasklari bor.
-6. Egasi o'z foydalanuvchisini `createsuperuser` bilan yaratadi.
+### Playwright'da sinalgan (2026-12-09, tuzatishdan keyin)
+- Login'dan oldin qo'shilgan task `importLocal()` orqali serverga yetdi.
+- Login'dan keyin: qo'shish, bajarildi, baho, o'chirish, sozlama (fokus daqiqasi), sudrab tartiblash; hammasi ~1,5 s ichida serverda, outbox bo'sh.
+- 1 daqiqalik fokus tugadi: sessiya (joriy taskka bog'langan) va `spent=1` serverda.
+- Offline: backend to'xtatilganda UI "Server bilan aloqa yo'q, 2 ta o'zgarish kutmoqda" dedi; backend yoqilgach navbat o'zi yuborildi.
+- Boshqa qurilma (API orqali): nom o'zgarishi, yangi task, yangi tartib va yangi sessiya `pull` bilan keldi, joriy task saqlandi, serverdan kelgan o'zgarish outbox'ga qaytmadi.
+- Sinov ma'lumotlari (foydalanuvchi `sinov`, tasklar, brauzer localStorage) tozalandi.
+
+### Ochiq qolgan
+- Egasi login/parolni hozircha xohlamaydi: ilova loginsiz to'liq ishlaydi (faqat localStorage). Sinxron kerak bo'lsa `createsuperuser` qilinadi.
+- Linux kompyuterda backend PostgreSQL'siz, SQLite bilan ishlayapti (`backend/.env` da `DATABASE_URL` izohga olingan; bo'sh qiymat xato beradi). `uv` `~/.local/bin/uv` da.
 
 ## 9. 4-bosqich (statistika)
 

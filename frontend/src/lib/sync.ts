@@ -30,8 +30,13 @@ const CURSOR_KEY = "fokus-sessions-cursor"; // newest server `syncedAt` we have 
 let outbox: Op[] = [];
 const inflight = new Set<Op>();
 let applyingRemote = false;
+let outboxLoaded = false;
 
+// Read the outbox from localStorage once per page load. Reloading it later (StrictMode runs
+// startSync twice) would swap in copies of ops already in flight, and they would be sent twice.
 function loadOutbox() {
+  if (outboxLoaded) return;
+  outboxLoaded = true;
   try {
     outbox = JSON.parse(localStorage.getItem(OUTBOX_KEY) ?? "[]");
   } catch {
@@ -49,6 +54,7 @@ function saveOutbox() {
 const queued = (pred: (o: Op) => boolean) => outbox.some((o) => !inflight.has(o) && pred(o));
 
 function enqueue(op: Op) {
+  loadOutbox();
   switch (op.k) {
     case "settings":
       if (queued((o) => o.k === "settings")) return;
@@ -75,36 +81,38 @@ const taskBody = (t: Task, order: number) => ({ ...t, order, doneAt: t.doneAt ??
 let flushing: Promise<void> | null = null;
 
 function flush(): Promise<void> {
-  flushing ??= (async () => {
-    try {
-      while (getAuth()) {
-        const batch = outbox.filter((o) => !inflight.has(o));
-        if (!batch.length) break;
-        const first = batch[0];
-        // consecutive sessions go in one request
-        let ops: Op[] = [first];
-        if (first.k === "session") {
-          const end = batch.findIndex((o) => o.k !== "session");
-          ops = batch.slice(0, Math.min(end < 0 ? batch.length : end, 200));
-        }
-        ops.forEach((o) => inflight.add(o));
-        try {
-          await send(ops);
-        } catch (e) {
-          const retryable = e instanceof NetworkError || (e instanceof ApiError && (e.status === 401 || e.status >= 500));
-          if (retryable) throw e;
-          // the server refused this change (bad data); drop it so the queue does not get stuck
-          console.warn("[sync] o'zgarish rad etildi", ops, e);
-        } finally {
-          ops.forEach((o) => inflight.delete(o));
-        }
-        outbox = outbox.filter((o) => !ops.includes(o));
-        saveOutbox();
+  if (flushing) return flushing;
+  // Clear `flushing` in a .finally() on the promise, not inside the async body: when there is
+  // nothing to send the body finishes synchronously, before the assignment below, and the
+  // finished promise would stay cached forever (every later flush() would send nothing).
+  flushing = (async () => {
+    while (getAuth()) {
+      const batch = outbox.filter((o) => !inflight.has(o));
+      if (!batch.length) break;
+      const first = batch[0];
+      // consecutive sessions go in one request
+      let ops: Op[] = [first];
+      if (first.k === "session") {
+        const end = batch.findIndex((o) => o.k !== "session");
+        ops = batch.slice(0, Math.min(end < 0 ? batch.length : end, 200));
       }
-    } finally {
-      flushing = null;
+      ops.forEach((o) => inflight.add(o));
+      try {
+        await send(ops);
+      } catch (e) {
+        const retryable = e instanceof NetworkError || (e instanceof ApiError && (e.status === 401 || e.status >= 500));
+        if (retryable) throw e;
+        // the server refused this change (bad data); drop it so the queue does not get stuck
+        console.warn("[sync] o'zgarish rad etildi", ops, e);
+      } finally {
+        ops.forEach((o) => inflight.delete(o));
+      }
+      outbox = outbox.filter((o) => !ops.includes(o));
+      saveOutbox();
     }
-  })();
+  })().finally(() => {
+    flushing = null;
+  });
   return flushing;
 }
 
