@@ -1,7 +1,7 @@
 # Fokus: holat va davom ettirish uchun qo'llanma
 
 > Bu fayl loyihani istalgan AI yoki dasturchi davom ettira olishi uchun yozilgan.
-> Avval shu faylni, keyin `ANALYSIS.md` ni o'qing. Oxirgi yangilanish: **2026-12-09** (3-bosqich tayyor, keyingisi 4-bosqich).
+> Avval shu faylni, keyin `ANALYSIS.md` ni o'qing. Oxirgi yangilanish: **2026-12-09** (barcha 4 bosqich tayyor).
 
 ---
 
@@ -26,7 +26,7 @@
 | 1 | Taymer (faqat frontend, localStorage) | ✅ Tayyor, GitHub'da |
 | 2 | Tasklar | ✅ Tayyor, sinalgan, GitHub'da |
 | 3 | Django backend + login + serverga saqlash | ✅ Tayyor va sinalgan (8-bo'lim). Commit qilinmagan bo'lishi mumkin, `git status` ga qarang |
-| 4 | Statistika (bugun, hafta, streak, tarix) | ⏳ Kutilmoqda |
+| 4 | Statistika (bugun, hafta, streak, tarix) | ✅ Tayyor va sinalgan (9-bo'lim) |
 
 ---
 
@@ -90,6 +90,7 @@ beefocus/
         ├── components/
         │   ├── TimerApp.tsx     # asosiy ekran: taymer, tick, tugash, klaviatura, fon, title
         │   ├── TasksPanel.tsx   # tasklar modal oynasi (CRUD, baho, joriy task, sudrash)
+        │   ├── StatsPanel.tsx   # statistika modal oynasi (kartochkalar, 7 kunlik grafik, tarix)
         │   ├── SettingsPanel.tsx# o'ngdan chiqadigan sozlamalar paneli
         │   ├── ConfirmDialog.tsx# o'zimizning tasdiqlash oynasi (native confirm() ishlatilmaydi)
         │   └── LoginForm.tsx    # login formasi, kirgandan keyin importLocal()
@@ -97,6 +98,7 @@ beefocus/
             ├── store.ts         # Zustand store: taymer mantig'i, sozlamalar, sessiyalar, tasklar
             ├── api.ts           # fetch wrapper, JWT (localStorage "fokus-auth"), 401 da refresh
             ├── sync.ts          # outbox, flush, pull, startSync, useSync holati
+            ├── stats.ts         # statistika hisobi: kunlar bo'yicha jami, 7 kun, streak, formatlar
             ├── audio.ts         # Web Audio: tugash ovozlari va fon shovqini
             └── background.ts    # gradient fonlar va o'z rasmi (IndexedDB'da)
 ```
@@ -215,13 +217,14 @@ Avtomatik testlar hali yo'q. Agar qo'shilsa, `lib/store.ts` mantig'i (complete, 
 
 ## 9. 4-bosqich (statistika)
 
-Alohida `/stats` sahifasi yoki panel:
-- bugun: sessiyalar soni va fokus vaqti;
-- 7 kunlik ustunli grafik (kunlar bo'yicha daqiqalar);
-- streak: ketma-ket fokus qilingan kunlar;
-- sessiyalar tarixi: sana, davomiylik, task.
-
-Ma'lumot `sessions[]` (yoki `/api/sessions/`) dan olinadi. Grafik uchun kutubxona shart emas, oddiy SVG yoki div yetadi.
+✅ Tayyor (2026-12-09). Modal panel (`components/StatsPanel.tsx`), mantiq `lib/stats.ts` da.
+- Ochish: sarlavhadagi grafik tugmasi, pastdagi "Bugun: …" yozuvi yoki `G` tugmasi.
+- Kartochkalar: **Bugun** (sessiya/kunlik maqsad, vaqt), **Streak** (joriy va eng uzun), **7 kun** (jami vaqt va sessiyalar).
+- **Oxirgi 7 kun** ustunli grafigi (div, kutubxonasiz). Hover yoki klaviatura fokusi tooltip ko'rsatadi, ustunlar ostida daqiqalar yoziladi.
+- **Tarix**: kunlar bo'yicha guruhlangan (Bugun, Kecha, "6-dek"), vaqt oralig'i, task nomi ("Tasksiz" yoki "O'chirilgan task"), davomiylik. 30 tadan ko'rsatiladi, "Ko'proq ko'rsatish" tugmasi bor.
+- Qoidalar: faqat fokus sessiyalari yoziladi, shuning uchun hammasi fokus vaqti hisoblanadi. Kunlar brauzerning mahalliy vaqti bo'yicha olinadi. Streak bugun hali sessiya bo'lmasa kechagacha sanaladi.
+- Ma'lumot lokal `sessions[]` dan olinadi (sinxron yoqilgan bo'lsa server sessiyalari ham shu yerga birlashadi). Lokal tarix oxirgi 2000 sessiya bilan cheklangan.
+- Sinalgan: `stats.ts` funksiyalari Node'da (streak, oy va yil chegarasi, yorliqlar). Playwright'da kompyuter va telefon (390px) o'lchamida, bo'sh holatda ham. Raqamlar sinov ma'lumotiga mos keldi.
 
 ---
 

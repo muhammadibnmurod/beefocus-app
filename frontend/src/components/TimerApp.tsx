@@ -7,6 +7,7 @@ import { BACKGROUNDS, loadCustomBg } from "@/lib/background";
 import { startSync } from "@/lib/sync";
 import SettingsPanel from "./SettingsPanel";
 import TasksPanel from "./TasksPanel";
+import StatsPanel from "./StatsPanel";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 const MODE_LABEL: Record<Mode, string> = { focus: "Fokus", short: "Qisqa tanaffus", long: "Uzun tanaffus" };
@@ -40,6 +41,7 @@ export default function TimerApp() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [pendingMode, setPendingMode] = useState<Mode | null>(null);
   const [tasksOpen, setTasksOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const currentTask = t.tasks.find((x) => x.id === t.currentTaskId && !x.done) ?? null;
   const [customBg, setCustomBg] = useState<string | null>(null);
   const completing = useRef(false);
@@ -123,6 +125,8 @@ export default function TimerApp() {
     setConfirmReset(true);
   }, []);
 
+  const closeStats = useCallback(() => setStatsOpen(false), []);
+
   const fullscreen = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen();
@@ -133,7 +137,7 @@ export default function TimerApp() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (el.closest("input, textarea, select, [contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (settingsOpen || confirmReset || pendingMode || tasksOpen) return;
+      if (settingsOpen || confirmReset || pendingMode || tasksOpen || statsOpen) return;
       if (e.code === "Space" && !el.closest("button, a")) {
         e.preventDefault();
         toggle();
@@ -143,11 +147,14 @@ export default function TimerApp() {
       else if (e.key === "t" || e.key === "T") {
         e.preventDefault();
         setTasksOpen(true);
+      } else if (e.key === "g" || e.key === "G") {
+        e.preventDefault();
+        setStatsOpen(true);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggle, askReset, fullscreen, settingsOpen, confirmReset, pendingMode, tasksOpen]);
+  }, [toggle, askReset, fullscreen, settingsOpen, confirmReset, pendingMode, tasksOpen, statsOpen]);
 
   const today = t.sessions.filter((s) => isToday(s.startedAt));
   const todaySeconds = today.reduce((a, s) => a + s.duration, 0);
@@ -168,6 +175,9 @@ export default function TimerApp() {
           Fokus
         </div>
         <div className="flex items-center gap-2">
+          <IconButton label="Statistika (G)" onClick={() => setStatsOpen(true)}>
+            <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />
+          </IconButton>
           <IconButton label="To'liq ekran (F)" onClick={fullscreen}>
             <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
           </IconButton>
@@ -257,12 +267,17 @@ export default function TimerApp() {
       </main>
 
       <footer className="flex shrink-0 justify-center px-4 pb-6 text-sm text-white/70">
-        <div className="rounded-full bg-black/30 px-4 py-2 backdrop-blur">
+        <button
+          onClick={() => setStatsOpen(true)}
+          title="Statistika (G)"
+          className="cursor-pointer rounded-full bg-black/30 px-4 py-2 backdrop-blur transition hover:bg-black/45 hover:text-white"
+        >
           Bugun: <b className="text-white">{today.length}</b>/{settings.dailyGoal} sessiya · {fmtMinutes(todaySeconds)}
-        </div>
+        </button>
       </footer>
 
       <TasksPanel open={tasksOpen} onClose={() => setTasksOpen(false)} />
+      <StatsPanel open={statsOpen} onClose={closeStats} />
       <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} onCustomBg={setCustomBg} />
       <ConfirmDialog
         open={confirmReset}

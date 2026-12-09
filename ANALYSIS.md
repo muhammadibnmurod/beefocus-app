@@ -75,7 +75,7 @@ GET              /api/stats/?range=week
 
 1. ✅ **Taymer (faqat frontend):** taymer, rejimlar, sozlamalar, ovoz, bildirishnoma, fon. Hammasi localStorage'da.
 2. ✅ **Tasklar:** CRUD, joriy task, estimate va sarflangan pomodorolar, sudrab tartiblash.
-3. 🚧 **Backend (jarayonda):** Django, login, settings, tasklar va sessiyalar serverda saqlanadi (boshqa qurilmadan ham ko'rinadi).
-4. ⏳ **Statistika:** bugun, hafta, streak, tarix.
+3. ✅ **Backend:** Django, login, settings, tasklar va sessiyalar serverda saqlanadi (boshqa qurilmadan ham ko'rinadi).
+4. ✅ **Statistika:** bugun, hafta, streak, tarix.
 
 Batafsil holat, arxitektura va keyingi qadamlar: `PROGRESS.md`.

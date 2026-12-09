@@ -204,7 +204,7 @@ export default function SettingsPanel({
             <ul className="space-y-1.5 text-sm text-white/70">
               <li><Kbd>Space</Kbd> boshlash / pauza</li>
               <li><Kbd>R</Kbd> qaytadan · <Kbd>S</Kbd> o&apos;tkazib yuborish · <Kbd>F</Kbd> to&apos;liq ekran</li>
-              <li><Kbd>T</Kbd> tasklar</li>
+              <li><Kbd>T</Kbd> tasklar · <Kbd>G</Kbd> statistika</li>
             </ul>
           </Section>
 
