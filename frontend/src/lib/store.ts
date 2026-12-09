@@ -41,7 +41,11 @@ export interface Task {
   doneAt?: number | null;
 }
 
+export type TimerDisplay = "digital" | "circle" | "flip";
+
 interface State {
+  timerDisplay: TimerDisplay;
+  setTimerDisplay: (display: TimerDisplay) => void;
   settings: Settings;
   mode: Mode;
   status: Status;
@@ -114,6 +118,8 @@ export const useTimer = create<State>()(
       };
 
       return {
+        timerDisplay: "digital",
+        setTimerDisplay: (timerDisplay) => set({ timerDisplay }),
         settings: DEFAULT_SETTINGS,
         mode: "focus",
         status: "idle",
@@ -255,6 +261,7 @@ export const useTimer = create<State>()(
       name: "fokus-timer",
       version: 1,
       partialize: (s) => ({
+        timerDisplay: s.timerDisplay,
         settings: s.settings,
         mode: s.mode,
         status: s.status,

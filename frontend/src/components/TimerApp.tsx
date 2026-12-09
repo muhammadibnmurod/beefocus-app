@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { durationOf, isToday, secondsLeft, useTimer, type Mode } from "@/lib/store";
 import { playSound, setAmbient } from "@/lib/audio";
-import { BACKGROUNDS, loadCustomBg } from "@/lib/background";
+import { BACKGROUNDS, PHOTO_THEMES, loadCustomBg } from "@/lib/background";
 import { startSync } from "@/lib/sync";
 import SettingsPanel from "./SettingsPanel";
 import TasksPanel from "./TasksPanel";
@@ -159,10 +159,11 @@ export default function TimerApp() {
   const today = t.sessions.filter((s) => isToday(s.startedAt));
   const todaySeconds = today.reduce((a, s) => a + s.duration, 0);
   const preset = BACKGROUNDS.find((b) => b.id === settings.background) ?? BACKGROUNDS[0];
-  const bgStyle =
-    settings.background === "custom" && customBg
-      ? { backgroundImage: `url(${customBg})`, backgroundSize: "cover", backgroundPosition: "center" }
-      : { background: preset.css };
+  const photoTheme = PHOTO_THEMES.find((theme) => theme.id === settings.background);
+  const photoUrl = settings.background === "custom" ? customBg : photoTheme?.image;
+  const bgStyle = photoUrl
+    ? { background: `var(--canvas) url("${photoUrl}") center / cover no-repeat` }
+    : { background: preset.css };
 
   return (
     <div className="relative isolate flex h-dvh flex-col overflow-y-auto text-[var(--ink)]">
@@ -229,25 +230,55 @@ export default function TimerApp() {
           ))}
         </div>
 
-        <div className="mt-6 flex items-center gap-2" aria-label="Sikl">
+        <div className="mt-6 flex items-center gap-2">
           {Array.from({ length: settings.sessionsBeforeLong }).map((_, i) => (
             <span
               key={i}
+              aria-hidden="true"
               className={`h-2 w-2 rounded-full ${i < t.cycleCount ? "bg-[var(--accent)]" : "bg-white/25"}`}
             />
           ))}
+          <span className="ml-1 text-sm text-white/75 tabular-nums" aria-label={`Sikl: ${t.cycleCount} / ${settings.sessionsBeforeLong}`}>
+            {t.cycleCount}/{settings.sessionsBeforeLong}
+          </span>
         </div>
 
-        <div
-          className="mt-4 select-none whitespace-nowrap font-display text-[clamp(2.75rem,17vw,12rem)] leading-none font-black tabular-nums tracking-[-0.065em] drop-shadow-[0_4px_24px_rgba(0,0,0,0.35)]"
-          aria-live="off"
-        >
-          {fmt(left)}
-        </div>
+        {t.timerDisplay === "circle" ? (
+          <div className="relative mt-4 grid aspect-square w-[min(52vw,15rem)] place-items-center">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full"
+              style={{
+                background: `conic-gradient(var(--accent) ${Math.max(0, Math.min(1, progress)) * 100}%, rgb(255 255 255 / 18%) 0)`,
+                maskImage: "radial-gradient(farthest-side, transparent calc(100% - 5px), black calc(100% - 4px))",
+              }}
+            />
+            <span className="font-display text-[clamp(1.75rem,8vw,3.75rem)] font-bold tabular-nums">{fmt(left)}</span>
+          </div>
+        ) : (
+          <>
+            <div className={`mt-4 select-none whitespace-nowrap font-display leading-none font-black tabular-nums ${
+              t.timerDisplay === "flip"
+                ? "flex items-center gap-[clamp(0.5rem,1.5vw,1rem)] text-[clamp(2rem,15vw,10rem)]"
+                : "text-[clamp(2.75rem,17vw,12rem)] tracking-[-0.065em] drop-shadow-[0_4px_24px_rgba(0,0,0,0.35)]"
+            }`}>
+              {t.timerDisplay === "flip" ? (
+                <>
+                  <span className="sr-only">{fmt(left)}</span>
+                  {fmt(left).split(":").map((part, index) => (
+                    <span key={index} aria-hidden="true" className="relative rounded-xl border border-white/10 bg-[var(--panel)] px-[clamp(0.75rem,2.5vw,2rem)] py-[clamp(1rem,2.5vw,2rem)] shadow-lg after:absolute after:inset-x-0 after:top-1/2 after:border-t after:border-black/40">
+                      {part}
+                    </span>
+                  ))}
+                </>
+              ) : fmt(left)}
+            </div>
 
-        <div className="mt-6 h-1 w-72 max-w-[80vw] overflow-hidden rounded-full bg-white/15">
-          <div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
-        </div>
+            <div className="mt-6 h-1 w-72 max-w-[80vw] overflow-hidden rounded-full bg-white/15">
+              <div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
+            </div>
+          </>
+        )}
 
         <div className="mt-10 flex items-center gap-3">
           <IconButton label="Qaytadan (R)" onClick={askReset} disabled={status === "idle"}>
