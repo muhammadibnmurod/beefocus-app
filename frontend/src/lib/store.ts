@@ -28,6 +28,17 @@ export interface Session {
   mode: Mode;
   startedAt: number;
   duration: number; // seconds
+  taskId?: string | null;
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  done: boolean;
+  estimate: number; // planned pomodoros
+  spent: number; // finished pomodoros
+  createdAt: number;
+  doneAt?: number | null;
 }
 
 interface State {
@@ -38,6 +49,16 @@ interface State {
   remaining: number; // seconds, valid when idle/paused
   cycleCount: number; // focus sessions finished in current cycle
   sessions: Session[];
+  tasks: Task[];
+  currentTaskId: string | null;
+
+  addTask: (title: string, estimate: number) => void;
+  updateTask: (id: string, patch: Partial<Pick<Task, "title" | "estimate">>) => void;
+  toggleTask: (id: string) => void;
+  deleteTask: (id: string) => void;
+  moveTask: (fromId: string, toId: string) => void;
+  clearDoneTasks: () => void;
+  setCurrentTask: (id: string | null) => void;
 
   start: () => void;
   pause: () => void;
@@ -100,6 +121,68 @@ export const useTimer = create<State>()(
         remaining: DEFAULT_SETTINGS.focus * 60,
         cycleCount: 0,
         sessions: [],
+        tasks: [],
+        currentTaskId: null,
+
+        addTask: (title, estimate) => {
+          const t = title.trim();
+          if (!t) return;
+          const task: Task = { id: uid(), title: t, done: false, estimate, spent: 0, createdAt: Date.now() };
+          const s = get();
+          set({
+            tasks: [...s.tasks, task],
+            // the first open task becomes the current one automatically
+            currentTaskId: s.currentTaskId ?? task.id,
+          });
+        },
+
+        updateTask: (id, patch) => {
+          set({
+            tasks: get().tasks.map((t) =>
+              t.id === id ? { ...t, ...patch, title: (patch.title ?? t.title).trim() || t.title } : t,
+            ),
+          });
+        },
+
+        toggleTask: (id) => {
+          const s = get();
+          const tasks = s.tasks.map((t) =>
+            t.id === id ? { ...t, done: !t.done, doneAt: t.done ? null : Date.now() } : t,
+          );
+          const task = tasks.find((t) => t.id === id);
+          let currentTaskId = s.currentTaskId;
+          if (task?.done && currentTaskId === id) {
+            // move on to the next open task
+            currentTaskId = tasks.find((t) => !t.done)?.id ?? null;
+          }
+          set({ tasks, currentTaskId });
+        },
+
+        deleteTask: (id) => {
+          const s = get();
+          const tasks = s.tasks.filter((t) => t.id !== id);
+          set({
+            tasks,
+            currentTaskId: s.currentTaskId === id ? (tasks.find((t) => !t.done)?.id ?? null) : s.currentTaskId,
+          });
+        },
+
+        moveTask: (fromId, toId) => {
+          if (fromId === toId) return;
+          const tasks = [...get().tasks];
+          const from = tasks.findIndex((t) => t.id === fromId);
+          const to = tasks.findIndex((t) => t.id === toId);
+          if (from < 0 || to < 0) return;
+          const [item] = tasks.splice(from, 1);
+          tasks.splice(to, 0, item);
+          set({ tasks });
+        },
+
+        clearDoneTasks: () => {
+          set({ tasks: get().tasks.filter((t) => !t.done) });
+        },
+
+        setCurrentTask: (id) => set({ currentTaskId: id }),
 
         start: () => {
           const s = get();
@@ -135,14 +218,19 @@ export const useTimer = create<State>()(
           if (finished === "focus") {
             cycle += 1;
             const dur = durationOf(s.settings, "focus");
+            const taskId = s.tasks.some((t) => t.id === s.currentTaskId) ? s.currentTaskId : null;
             const session: Session = {
               id: uid(),
               mode: "focus",
               startedAt: Date.now() - dur * 1000,
               duration: dur,
+              taskId,
             };
-            // keep the last ~2000 sessions locally
-            set({ sessions: [...s.sessions, session].slice(-2000) });
+            set({
+              // keep the last ~2000 sessions locally
+              sessions: [...s.sessions, session].slice(-2000),
+              tasks: taskId ? s.tasks.map((t) => (t.id === taskId ? { ...t, spent: t.spent + 1 } : t)) : s.tasks,
+            });
           } else if (finished === "long") {
             cycle = 0;
           }
@@ -174,6 +262,8 @@ export const useTimer = create<State>()(
         remaining: s.remaining,
         cycleCount: s.cycleCount,
         sessions: s.sessions,
+        tasks: s.tasks,
+        currentTaskId: s.currentTaskId,
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<State>;

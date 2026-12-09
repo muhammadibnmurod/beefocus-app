@@ -5,6 +5,7 @@ import { durationOf, isToday, secondsLeft, useTimer, type Mode } from "@/lib/sto
 import { playSound, setAmbient } from "@/lib/audio";
 import { BACKGROUNDS, loadCustomBg } from "@/lib/background";
 import SettingsPanel from "./SettingsPanel";
+import TasksPanel from "./TasksPanel";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 const MODE_LABEL: Record<Mode, string> = { focus: "Fokus", short: "Qisqa tanaffus", long: "Uzun tanaffus" };
@@ -37,6 +38,8 @@ export default function TimerApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [pendingMode, setPendingMode] = useState<Mode | null>(null);
+  const [tasksOpen, setTasksOpen] = useState(false);
+  const currentTask = t.tasks.find((x) => x.id === t.currentTaskId && !x.done) ?? null;
   const [customBg, setCustomBg] = useState<string | null>(null);
   const completing = useRef(false);
 
@@ -126,17 +129,21 @@ export default function TimerApp() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (el.closest("input, textarea, select, [contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (settingsOpen || confirmReset || pendingMode) return;
+      if (settingsOpen || confirmReset || pendingMode || tasksOpen) return;
       if (e.code === "Space") {
         e.preventDefault();
         toggle();
       } else if (e.key === "r" || e.key === "R") askReset();
       else if (e.key === "s" || e.key === "S") useTimer.getState().skip();
       else if (e.key === "f" || e.key === "F") fullscreen();
+      else if (e.key === "t" || e.key === "T") {
+        e.preventDefault();
+        setTasksOpen(true);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggle, askReset, fullscreen, settingsOpen, confirmReset, pendingMode]);
+  }, [toggle, askReset, fullscreen, settingsOpen, confirmReset, pendingMode, tasksOpen]);
 
   const today = t.sessions.filter((s) => isToday(s.startedAt));
   const todaySeconds = today.reduce((a, s) => a + s.duration, 0);
@@ -168,6 +175,26 @@ export default function TimerApp() {
       </header>
 
       <main className="flex flex-1 flex-col items-center justify-center px-4 pb-20">
+        <button
+          onClick={() => setTasksOpen(true)}
+          title="Tasklar (T)"
+          className="group mb-8 flex max-w-[90vw] items-center gap-2 rounded-full px-4 py-2 text-center transition hover:bg-white/10"
+        >
+          {currentTask ? (
+            <>
+              <span className="truncate text-xl font-semibold sm:text-2xl">{currentTask.title}</span>
+              <span className="shrink-0 text-sm text-white/55 tabular-nums">
+                🍅 {currentTask.spent}/{currentTask.estimate}
+              </span>
+            </>
+          ) : (
+            <span className="text-xl font-semibold text-white/70 group-hover:text-white sm:text-2xl">Nima ustida ishlaymiz?</span>
+          )}
+          <svg className="shrink-0 text-white/40 group-hover:text-white/80" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M4 6h16M4 12h10M4 18h7M17 15v6M14 18h6" />
+          </svg>
+        </button>
+
         <div role="tablist" className="flex gap-1 rounded-full bg-white/10 p-1 backdrop-blur">
           {MODE_ORDER.map((m) => (
             <button
@@ -231,6 +258,7 @@ export default function TimerApp() {
         </div>
       </footer>
 
+      <TasksPanel open={tasksOpen} onClose={() => setTasksOpen(false)} />
       <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} onCustomBg={setCustomBg} />
       <ConfirmDialog
         open={confirmReset}

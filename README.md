@@ -6,6 +6,7 @@ Shaxsiy Pomodoro taymer.
 
 - `frontend/` — Next.js (App Router) + TypeScript + Tailwind + Zustand
 - `ANALYSIS.md` — funksiyalar spetsifikatsiyasi va bosqichlar
+- `PROGRESS.md` — qilingan ishlar, arxitektura va keyingi qadamlar (AI yoki dasturchi uchun qo'llanma)
 
 ## Ishga tushirish
 
@@ -19,4 +20,4 @@ http://localhost:3100
 
 ## Klaviatura
 
-`Space` boshlash/pauza · `R` qaytadan · `S` o'tkazib yuborish · `F` to'liq ekran
+`Space` boshlash/pauza · `R` qaytadan · `S` o'tkazib yuborish · `F` to'liq ekran · `T` tasklar
